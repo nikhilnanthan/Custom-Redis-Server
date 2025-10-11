@@ -8,38 +8,37 @@ import java.util.concurrent.TimeUnit;
 
 public class Server {
     private ServerSocket socket;
-    private InputStream inputStream;
-    private OutputStream outputStream;
-    private Interpreter interpreter;
-    private Parser parser;
     private DataStore dataStore;
     public Server(int port) throws IOException {
         socket = new ServerSocket(port);
-        parser = new Parser();
+    }
+
+    public Socket accept() throws IOException {
         dataStore = new DataStore();
         ScheduledExecutorService sc = Executors.newScheduledThreadPool(1);
         sc.scheduleAtFixedRate(() -> {
             dataStore.deleteExpired();
-        }, 0, 1, TimeUnit.MINUTES);
+        }, 0, 3, TimeUnit.MINUTES);
+       return socket.accept();
     }
 
-    public void connect() throws IOException {
+    public void handle(Socket connection) throws IOException {
         System.out.println("------------Server Listening-----------");
-        Socket connection = socket.accept();
         if(connection.isConnected()) {
-            System.out.println("---------Connected to Client----------");
+            System.out.println("---------Connected to Client - " + Thread.currentThread().threadId() + " ----------");
         }
-        inputStream = connection.getInputStream();
+        InputStream inputStream = connection.getInputStream();
         BufferedReader bufferedInputStream = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
-        outputStream = connection.getOutputStream();
-        interpreter = new Interpreter();
+        OutputStream outputStream = connection.getOutputStream();
+        Interpreter interpreter = new Interpreter();
+        Parser parser = new Parser();
         while(true) {
             try {
                 String[] parsedMessage = parser.parseMessage(bufferedInputStream);
                 String send = interpreter.interpret(parsedMessage, dataStore);
                 outputStream.write((send).getBytes(StandardCharsets.UTF_8));
                 outputStream.flush();
-                System.out.println("-------------Message Sent--------------");
+                System.out.println("-------------Message Sent " + Thread.currentThread().threadId() + " --------------");
             } catch (Exception e) {
                 System.out.println(e);
             }

@@ -13,6 +13,7 @@ public class Parser {
             str[i] = message.readLine();
             System.out.print("Received Message: "+ str[i]);
         }
+        System.out.println();
         return str;
     }
 }
